@@ -1,0 +1,101 @@
+name: support-asr
+
+services:
+  postgres:
+    image: postgres:17.12-alpine
+    restart: unless-stopped
+    env_file:
+      - db.env
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+
+  seaweedfs:
+    image: chrislusf/seaweedfs:4.57
+    restart: unless-stopped
+    command:
+      - mini
+      - -dir=/data
+      - -ip=seaweedfs
+      - -ip.bind=0.0.0.0
+    env_file:
+      - seaweedfs.env
+    ports:
+      - "127.0.0.1:8333:8333"
+      - "127.0.0.1:12535:12535"
+    volumes:
+      - seaweedfs_data:/data
+
+
+  backend:
+    image: support-asr-backend:0.1.0
+    build:
+      context: ..
+      dockerfile: docker/backend.Dockerfile
+    restart: unless-stopped
+    init: true
+    ports:
+      - "127.0.0.1:8000:8000"
+    env_file:
+      - backend.env
+    volumes:
+      - type: bind
+        source: ../models/GigaAM-v4
+        target: /opt/support-asr/models/GigaAM-v4
+        read_only: true
+        bind:
+          create_host_path: false
+    expose:
+      - "8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      seaweedfs:
+        condition: service_started
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import socket; socket.create_connection(('127.0.0.1', 8000), timeout=3).close()"
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 120s
+
+
+  frontend:
+    image: support-asr-frontend:0.1.0
+    build:
+      context: ../frontend
+    restart: unless-stopped
+    init: true
+    env_file:
+      - frontend.env
+    ports:
+      - "127.0.0.1:5173:5173"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+
+volumes:
+  postgres_data:
+  seaweedfs_data:

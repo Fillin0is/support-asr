@@ -1,0 +1,45 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+.env
+/docker/*.env
+
+# Local models, support recordings and generated transcripts
+/models/
+/records/
+/results/
+/data/
+
+# Local credentials, private datasets and exports
+.env.*
+*.env
+!*.env.example
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa
+id_ed25519
+.ssh/
+.aws/
+*.mp3
+*.wav
+*.flac
+*.ogg
+*.m4a
+*.safetensors
+*.pt
+*.onnx
+*.log
+*.dump
+*.sqlite*
+/backups/
+/logs/

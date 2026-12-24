@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Support ASR — расшифровка звонков</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='12' fill='%236252da'/%3E%3Cpath d='M12 17v6m8-12v18m8-12v6' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="header">
+    <a class="brand" href="/" aria-label="Support ASR, главная"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i></span>Support <strong>ASR</strong></a>
+  </header>
+  <main class="workspace">
+    <div class="page-heading"><h1>Расшифровка звонка</h1></div>
+    <div class="layout">
+      <aside class="sidebar">
+        <section class="panel upload-panel" aria-labelledby="source-title">
+          <div class="panel-heading"><h2 id="source-title">Аудиозапись</h2><span class="small-label">MP3 · до 50 МиБ</span></div>
+          <label class="dropzone" id="dropzone" for="audio-file" tabindex="0" role="button" aria-label="Выбрать MP3 или перетащить файл сюда">
+            <span class="upload-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m-4 4 4-4 4 4M5 15v4a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-4"/></svg></span>
+            <strong>Перетащи запись сюда</strong><span>или <span class="purple">выбери файл</span></span>
+          </label>
+          <input id="audio-file" type="file" accept=".mp3,audio/mpeg" class="visually-hidden">
+          <div id="file-info" class="file-info" hidden><span class="file-symbol" aria-hidden="true">♫</span><div class="file-description"><strong id="filename"></strong><span id="filesize"></span></div><button id="remove-file" class="icon-button" type="button" aria-label="Убрать запись">×</button></div>
+          <button id="transcribe" class="primary-button" type="button" disabled><span class="button-wave" aria-hidden="true">≋</span><span id="transcribe-label">Распознать запись</span></button>
+        </section>
+        <section class="panel player-panel" aria-labelledby="player-title">
+          <div class="panel-heading"><h2 id="player-title">Прослушивание</h2><span id="duration-label" class="small-label">Нет записи</span></div>
+          <audio id="player" controls preload="metadata" aria-label="Плеер выбранной записи"></audio>
+          <div class="player-shortcuts"><button id="rewind" type="button" disabled>−5 сек</button><span id="playback-time">00:00</span><button id="forward" type="button" disabled>+5 сек</button></div>
+          <p class="helper">Нажми на таймкод в расшифровке, чтобы перейти к этому месту.</p>
+          <p id="audio-error" class="inline-error" role="alert" hidden></p>
+        </section>
+        <section class="panel history-panel" aria-labelledby="history-title">
+          <div class="panel-heading"><h2 id="history-title">Записи</h2><button id="history-refresh" class="text-button" type="button">Обновить</button></div>
+          <p id="history-error" class="inline-error" role="alert" hidden></p>
+          <p id="history-empty" class="helper">Загрузка…</p>
+          <div id="record-list" class="record-list" aria-label="Сохранённые записи"></div>
+          <nav id="history-pagination" class="history-pagination" aria-label="Страницы записей" hidden><button id="history-prev" class="page-button" type="button" aria-label="Предыдущая страница">←</button><span id="history-page"></span><button id="history-next" class="page-button" type="button" aria-label="Следующая страница">→</button></nav>
+        </section>
+      </aside>
+      <section class="panel transcript-panel" aria-labelledby="result-title">
+        <div class="result-heading"><div class="result-title"><h2 id="result-title">Расшифровка</h2><span id="state-badge" class="badge">Ожидание записи</span></div><button id="download-original" class="text-button" type="button" disabled>Скачать исходный TXT</button></div>
+        <div id="message" class="message" role="alert" hidden></div>
+        <div id="record-context" class="record-context"><strong id="selected-record"></strong><label id="recognition-picker" hidden>Распознавание<select id="recognition-select" aria-label="Запуск распознавания"></select></label><button id="reload-recognition" class="text-button" type="button" hidden>Загрузить актуальную версию</button></div>
+        <div class="result-toolbar"><div class="tabs" role="tablist" aria-label="Вариант распознавания"><button id="tab-e2e" role="tab" aria-selected="true" aria-controls="transcript-content" data-variant="e2e">Оформленный <span>e2e</span></button><button id="tab-raw" role="tab" aria-selected="false" aria-controls="transcript-content" data-variant="raw" tabindex="-1">Исходный <span>raw</span></button></div><span id="segment-count" class="small-label">0 сегментов</span></div>
+        <div id="transcript-content" class="transcript-content" role="tabpanel" aria-labelledby="tab-e2e">
+          <div id="empty-state" class="empty-state"><div class="document-art" aria-hidden="true"><span class="art-wave">▂ ▆ █ ▃ ▇ ▂</span><span class="art-line"></span><span class="art-line short"></span><span class="art-line"></span><span class="art-line shorter"></span><span class="art-check">✓</span></div><h3>Выбери запись</h3><p>Загрузи MP3 или открой запись из истории.</p></div>
+          <div id="loading-state" class="empty-state" role="status" hidden><span class="spinner" aria-hidden="true"></span><h3>Загружаем расшифровку</h3></div>
+          <div id="processing-state" class="empty-state" role="status" hidden><span class="spinner" aria-hidden="true"></span><h3>Распознаём запись</h3><span id="elapsed" class="elapsed">00:00</span></div>
+          <div id="failed-state" class="empty-state" hidden><h3>Распознавание не завершено</h3><p>Аудио сохранено. Можно запустить распознавание повторно.</p></div>
+          <div id="no-speech" class="empty-state" hidden><h3>Речь не обнаружена</h3><p>Прослушай запись и проверь, есть ли в ней разборчивая речь.</p></div>
+          <div id="segments" class="segments"></div>
+        </div>
+        <footer class="result-footer"><span id="edit-count" role="status">Без правок</span><div class="footer-actions"><button id="reset-edits" class="text-button" type="button" disabled>Сбросить правки</button><button id="download-edited" class="secondary-button" type="button" disabled>Скачать TXT</button><button id="save-edits" class="save-button" type="button" disabled>Сохранить правки</button></div></footer>
+      </section>
+    </div>
+    <div id="announcement" class="visually-hidden" role="status" aria-live="polite"></div>
+  </main>
+</body>
+</html>
